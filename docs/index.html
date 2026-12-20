@@ -29,10 +29,10 @@ th,td{padding:8px;border-bottom:1px solid var(--edge);white-space:nowrap}th{back
 <noscript>Enable JavaScript to run the demos. No network or account is needed after the page is loaded.</noscript>
 <article id="mandi" aria-labelledby="mandi-title">
 <p class="eyebrow">Engineering Capstone</p><h2 id="mandi-title">Mandi Price Intelligence</h2>
-<p class="intro">Track revisions to a daily crop price. Replaying old data must not undo a newer correction.</p>
-<div id="mandi-message" class="output" role="status">Try the sample correction, then replay the original batch.</div>
+<p class="intro">Can an older upload overwrite a corrected price? Try both steps and watch the Pune row.</p>
+<div id="mandi-message" class="output" role="status">Start with Pune at ₹2,300 per quintal. Step 1 changes it to ₹2,450. Step 2 resends the old ₹2,300 price. Pune should stay at ₹2,450, with no duplicate rows.</div>
 <div class="box"><h3>Current prices</h3><div id="mandi-latest" class="table-scroll"></div>
-<div class="actions"><button type="button" id="mandi-correct">Apply sample correction</button><button type="button" class="secondary" id="mandi-replay">Replay original batch</button></div></div>
+<div class="actions"><button type="button" id="mandi-correct">1. Correct Pune’s price</button><button type="button" class="secondary" id="mandi-replay">2. Resend original prices</button></div></div>
 <div class="box"><h3>Add a price observation</h3>
 <form id="mandi-form">
 <label>Market<input name="market" value="Pune" maxlength="40" required></label>
@@ -218,7 +218,7 @@ function draw() {
   table("target-table",["Order","Amount"],d.target);
 }
 click("mandi-correct","mandi",()=>m.correct()?"Sample correction recorded. Newer revisions, if any, stay current.":"Sample correction already exists.");
-click("mandi-replay","mandi",()=>m.replay()+" new observation(s). Current prices unchanged by duplicate replay.");
+click("mandi-replay","mandi",()=>{ m.replay(); return "Original prices resent. No duplicate rows were added, and no newer price was overwritten."; });
 form("mandi-form","mandi",r=>m.add({...r,revision:Number(r.revision),price:Number(r.price)})?"Observation saved.":"Already recorded. No duplicate added.");
 form("order-form","payments",r=>{p.order(r.id,r.amount);return "Order added.";});
 form("movement-form","payments",r=>{p.movement(r.move,r.order,r.kind,r.amount);return "Movement recorded.";});
