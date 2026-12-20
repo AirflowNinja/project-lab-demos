@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Lab · Pivotal Vectors</title>
+<meta name="description" content="Three interactive data engineering demos with synthetic, in-memory data.">
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#152744;background:#f3f6fc;--edge:#d9e3f3;--blue:#1946b8;--ink:#102442}
+*{box-sizing:border-box}body{margin:0}a{color:var(--blue)}h1,h2,h3,p{margin:0}header{background:var(--ink);color:white}header .wrap{padding-block:32px 36px}
+.wrap,main{width:min(100% - 32px,1000px);margin-inline:auto}.brand{color:#c1d1ee;font-size:.92rem;font-weight:650}h1{font-size:clamp(2.2rem,8vw,3.8rem);line-height:1.12;margin:.32em 0 .18em}header p:last-child{max-width:54ch;color:#d7e3f8}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0}nav a{background:white;border:1px solid var(--edge);border-radius:8px;padding:8px 12px;text-decoration:none;font-weight:650}
+nav a[aria-current]{background:var(--blue);color:white;border-color:var(--blue)}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #db8315;outline-offset:2px}
+.eyebrow{font-weight:700;color:#315592;font-size:.9rem}h2{font-size:clamp(1.5rem,5vw,2.1rem);margin:.1em 0}
+.intro{margin-bottom:16px;color:#465978}.box{background:white;border:1px solid var(--edge);border-radius:14px;padding:16px;margin:12px 0}
+h3{font-size:1.1rem;margin-bottom:8px}.box p{margin-bottom:10px}.hint{color:#425674}footer{padding:12px 0 28px;color:#3e5274}
+.output{padding:8px 11px;border-radius:7px;background:#e4efff;min-height:40px}.output[data-error]{background:#ffece9;color:#821f13}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:grid;gap:4px;flex:1 1 138px;font-weight:650;font-size:.95rem}
+input,select{font:inherit;width:100%;padding:8px;border:1px solid #8295b5;border-radius:6px;background:white;color:#152744}
+button{font:inherit;font-weight:650;color:white;background:var(--blue);border:0;border-radius:7px;padding:9px 13px;cursor:pointer}
+button.secondary{background:#ecf2ff;color:#173673;border:1px solid #c7d5f0}button:hover{filter:brightness(.88)}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.table-scroll{overflow-x:auto}table{width:100%;text-align:left;border-collapse:collapse;font-size:.95rem}
+th,td{padding:8px;border-bottom:1px solid var(--edge);white-space:nowrap}th{background:#edf2fb}.pair{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:550px){.pair{grid-template-columns:1fr}.box{padding:13px}nav a{font-size:.93rem}}
+</style></head>
+<body>
+<header><div class="wrap"><p class="brand">Pivotal Vectors</p><h1>Project Lab</h1><p>Three interactive data engineering demos. Enter sample data, try a failure, and see what changes.</p></div></header>
+<main>
+<nav aria-label="Choose a project"><a href="#mandi">Mandi prices</a><a href="#payments">Payment reconciliation</a><a href="#migration">Database migration</a></nav>
+<noscript>Enable JavaScript to run the demos. No network or account is needed after the page is loaded.</noscript>
+<article id="mandi" aria-labelledby="mandi-title">
+<p class="eyebrow">Engineering Capstone</p><h2 id="mandi-title">Mandi Price Intelligence</h2>
+<p class="intro">Track revisions to a daily crop price. Replaying old data must not undo a newer correction.</p>
+<div id="mandi-message" class="output" role="status">Try the sample correction, then replay the original batch.</div>
+<div class="box"><h3>Current prices</h3><div id="mandi-latest" class="table-scroll"></div>
+<div class="actions"><button type="button" id="mandi-correct">Apply sample correction</button><button type="button" class="secondary" id="mandi-replay">Replay original batch</button></div></div>
+<div class="box"><h3>Add a price observation</h3>
+<form id="mandi-form">
+<label>Market<input name="market" value="Pune" maxlength="40" required></label>
+<label>Commodity<input name="commodity" value="Onion" maxlength="40" required></label>
+<label>Variety<input name="variety" value="Red" maxlength="40" required></label>
+<label>Date<input name="day" type="date" value="2026-12-17" required></label>
+<label>Revision<input name="revision" type="number" min="1" max="1000000" value="2" required></label>
+<label>INR per quintal<input name="price" type="number" min="1" max="100000000" value="2450" required></label>
+<button>Save observation</button></form></div>
+<div class="box"><h3>Revision history</h3><div id="mandi-history" class="table-scroll"></div></div>
+</article>
+<article id="payments" aria-labelledby="payments-title" hidden>
+<p class="eyebrow">Job-Ready Portfolio</p><h2 id="payments-title">Payment Reconciliation</h2>
+<p class="intro">Compare order balances with payments and refunds. Find exceptions even when totals offset each other.</p>
+<div id="payments-message" class="output" role="status">Use made-up order and movement IDs only.</div>
+<div class="box"><h3>Reconciliation report</h3><p id="payment-total"></p><div id="payment-report" class="table-scroll"></div></div>
+<div class="box"><h3>Add an order</h3><form id="order-form">
+<label>Order ID<input name="id" placeholder="ORD-1" maxlength="32" required></label>
+<label>Due (INR)<input name="amount" type="number" min="0" step=".01" max="99999999.99" required></label>
+<button>Add order</button></form></div>
+<div class="box"><h3>Record a movement</h3><form id="movement-form">
+<label>Movement ID<input name="move" placeholder="PAY-1" maxlength="32" required></label>
+<label>Order ID<input name="order" placeholder="ORD-1" maxlength="32" required></label>
+<label>Type<select name="kind"><option value="payment">Payment</option><option value="refund">Refund</option></select></label>
+<label>Amount (INR)<input name="amount" type="number" min=".01" step=".01" max="99999999.99" required></label>
+<button>Record movement</button></form></div>
+</article>
+<article id="migration" aria-labelledby="migration-title" hidden>
+<p class="eyebrow">Senior Engineering Case Study</p><h2 id="migration-title">Live Database Migration</h2>
+<p class="intro">Compare source and target data. Simulate a crash before committing, then retry and try a guarded read cutover.</p>
+<div id="migration-message" class="output" role="status">A starting snapshot is loaded. Generate changes to begin.</div>
+<div class="box"><h3>Migration status</h3><p id="migration-state"></p>
+<div class="actions"><button type="button" id="mig-demo">Generate sample changes</button><button type="button" class="secondary" id="mig-crash">Simulate crash</button><button type="button" class="secondary" id="mig-replay">Replay changes</button><button type="button" class="secondary" id="mig-cutover">Switch reads to target</button><button type="button" class="secondary" id="mig-rollback">Roll back reads</button></div>
+<p class="hint">This simulates read routing only; writes always go to Source.</p></div>
+<div class="pair"><div class="box"><h3>Source</h3><div id="source-table" class="table-scroll"></div></div><div class="box"><h3>Target</h3><div id="target-table" class="table-scroll"></div></div></div>
+<div class="box"><h3>Change a source order</h3><form id="migration-form">
+<label>Order ID<input name="id" type="number" min="1" max="1000000" required></label>
+<label>Amount<input name="amount" type="number" min="0" max="1000000" required></label>
+<button>Save to source</button></form></div>
+</article>
+<footer>Synthetic data only · Changes stay in this tab and reset on reload · No sign-in or backend</footer>
+</main>
+<script>
+function mandi() {
+  const records = new Map();
+  const key = (r) => JSON.stringify([r.market, r.commodity, r.variety, r.day]);
+  function add(r) {
+    for (const x of [r.market,r.commodity,r.variety]) {
+      if (typeof x !== "string" || !x.trim() || x.length > 40) throw Error("Enter a market, commodity and variety (up to 40 characters each).");
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.day) || !Number.isFinite(Date.parse(r.day)) ||
+        new Date(r.day).toISOString().slice(0,10) !== r.day) throw Error("Enter a valid date.");
+    if (!Number.isSafeInteger(r.revision) || r.revision < 1 || r.revision > 1_000_000 ||
+        !Number.isSafeInteger(r.price) || r.price < 1 || r.price > 100_000_000) throw Error("Use a positive whole revision and price within the shown limits.");
+    const id = key(r), history = records.get(id) ?? new Map(), prior = history.get(r.revision);
+    if (prior && prior.price !== r.price) throw Error("This revision already has a different price.");
+    if (prior) return false;
+    history.set(r.revision, {...r});
+    records.set(id, history);
+    return true;
+  }
+  const seed = [
+    {market:"Pune",commodity:"Onion",variety:"Red",day:"2026-12-17",revision:1,price:2300},
+    {market:"Nashik",commodity:"Onion",variety:"Red",day:"2026-12-17",revision:1,price:2100},
+  ];
+  const replay = () => seed.reduce((count,row) => count + Number(add(row)),0);
+  replay();
+  const sort = (a,b) => a.day.localeCompare(b.day) || a.market.localeCompare(b.market) ||
+    a.commodity.localeCompare(b.commodity) || a.variety.localeCompare(b.variety) || a.revision-b.revision;
+  const history = () => [...records.values()].flatMap((versions) => [...versions.values()]).sort(sort);
+  const latest = () => [...records.values()].map((versions)=>[...versions.values()].reduce((a,b)=>a.revision>b.revision?a:b)).sort(sort);
+  return {add,replay,correct:()=>add({...seed[0],revision:2,price:2450}),history,latest};
+}
+
+function paise(text) {
+  const m = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(text);
+  if (!m) throw Error("Enter the rupee amount with at most two decimal places.");
+  return Number(m[1])*100+Number((m[2]??"").padEnd(2,"0"));
+}
+
+function payments() {
+  const orders = new Map([["A",10000],["B",12000],["C",0]]);
+  const moves = new Map([["p1",["A","payment",11000]],["r1",["A","refund",1000]],
+    ["p2",["B","payment",9000]],["p3",["Z","payment",2000]]]);
+  function validId(id) { if (typeof id !== "string" || !id.trim() || id.length > 32) throw Error("Enter an ID of 1–32 characters."); }
+  function order(id,due) {
+    validId(id);
+    if (orders.has(id)) throw Error("Order ID already exists.");
+    orders.set(id,paise(due));
+  }
+  function movement(id,orderId,kind,amount) {
+    validId(id); validId(orderId);
+    if (moves.has(id)) throw Error("Movement ID already exists.");
+    const p = paise(amount);
+    if (!["payment","refund"].includes(kind) || p <= 0) throw Error("Choose payment or refund and enter an amount greater than zero.");
+    moves.set(id,[orderId,kind,p]);
+  }
+  function report() {
+    const net = new Map();
+    for (const [id,kind,amount] of moves.values()) net.set(id,(net.get(id)??0)+(kind==="payment"?amount:-amount));
+    return [...new Set([...orders.keys(),...net.keys()])].sort().map((id)=>{
+      const due=orders.get(id)??0, collected=net.get(id)??0, delta=collected-due;
+      return {id,due,collected,delta,status:!orders.has(id)?"Unknown order":collected<0?"Refunds exceed payments":delta<0?"Underpaid":delta>0?"Overpaid":"Match"};
+    });
+  }
+  return {order,movement,report};
+}
+
+function migration() {
+  const source=new Map([[1,100],[2,200]]);
+  let target = new Map(source), events=[], checkpoint=0, active="Source", demoRan=false;
+  const ordered=(m)=>[...m.entries()].sort((a,b)=>a[0]-b[0]);
+  const equal=()=>JSON.stringify(ordered(source))===JSON.stringify(ordered(target));
+  function write(id,amount) {
+    if (!Number.isSafeInteger(id)||id<1||id>1_000_000||!Number.isSafeInteger(amount)||amount<0||amount>1_000_000) throw Error("Use a positive order ID and a non-negative amount, both up to 1,000,000.");
+    source.set(id,amount); events.push({id,amount});
+  }
+  function demo() {
+    if(demoRan) throw Error("Sample events already added. Use the form to add another change.");
+    write(1,150); source.delete(2); events.push({id:2}); write(3,300); demoRan=true;
+    return "Three source events added: update, delete and insert.";
+  }
+  function replay(crash=false) {
+    const pending=events.slice(checkpoint);
+    if (!pending.length) return 0;
+    const draft=new Map(target);
+    for (const ev of pending) {
+      if ("amount" in ev) draft.set(ev.id,ev.amount); else draft.delete(ev.id);
+      if (crash) throw Error("Crash simulated. Target and checkpoint stayed unchanged.");
+    }
+    target=draft; checkpoint+=pending.length;
+    return pending.length;
+  }
+  function cutover() {
+    if (!equal() || events.length !== checkpoint) throw Error("Cutover blocked. Replay all pending changes first.");
+    active="Target";
+    return "Reads switched to Target. Writes still go to Source in this simulation.";
+  }
+  function rollback(){active="Source";return "Reads switched back to Source. Both copies are intact.";}
+  const state=()=>({source:ordered(source),target:ordered(target),checkpoint,active,pending:events.length-checkpoint,match:equal()});
+  return {write,demo,replay,cutover,rollback,state};
+}
+
+const $=(id)=>document.getElementById(id);
+const m=mandi(), p=payments(), db=migration();
+const money=(n)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(n/100);
+function table(id,headers,rows) {
+  const element=document.createElement("table");
+  const top=element.createTHead().insertRow();
+  for (const h of headers) {
+    const th=document.createElement("th");th.scope="col";th.textContent=h;top.append(th);
+  }
+  const body=element.createTBody();
+  if (!rows.length) {const cell=body.insertRow().insertCell();cell.colSpan=headers.length;cell.textContent="No rows";}
+  for (const row of rows) {const tr=body.insertRow();for (const value of row) tr.insertCell().textContent=value;}
+  $(id).replaceChildren(element);
+}
+function notice(panel, fn) {
+  const el=$(panel+"-message");
+  try {el.textContent=fn();el.removeAttribute("data-error");}
+  catch(e) {el.textContent=e.message;el.setAttribute("data-error","");}
+  draw();
+}
+function form(id,panel,fn) {
+  $(id).addEventListener("submit",(ev)=>{
+    ev.preventDefault();
+    notice(panel,()=>fn(Object.fromEntries([...new FormData(ev.currentTarget)].map(([k,v])=>[k,v.trim()]))));
+  });
+}
+function click(id,panel,fn){$(id).addEventListener("click",()=>notice(panel,fn));}
+function draw() {
+  const priceFields=["Market","Commodity","Variety","Date","Revision","INR / quintal"];
+  const prices=(items)=>items.map(r=>[r.market,r.commodity,r.variety,r.day,r.revision,r.price]);
+  table("mandi-latest",priceFields,prices(m.latest()));
+  table("mandi-history",priceFields,prices(m.history()));
+  const report=p.report(), exceptions=report.filter(x=>x.status!=="Match").length;
+  $("payment-total").textContent="Net variance: "+money(report.reduce((sum,r)=>sum+r.delta,0))+" · "+exceptions+" exception(s)";
+  table("payment-report",["Order","Due","Net collected","Difference","Status"],
+    report.map(r=>[r.id,money(r.due),money(r.collected),money(r.delta),r.status]));
+  const d=db.state();
+  $("migration-state").textContent="Reads: "+d.active+" · Checkpoint "+d.checkpoint+" · "+d.pending+" pending · "+(d.match?"Rows match":"Rows differ");
+  table("source-table",["Order","Amount"],d.source);
+  table("target-table",["Order","Amount"],d.target);
+}
+click("mandi-correct","mandi",()=>m.correct()?"Sample correction recorded. Newer revisions, if any, stay current.":"Sample correction already exists.");
+click("mandi-replay","mandi",()=>m.replay()+" new observation(s). Current prices unchanged by duplicate replay.");
+form("mandi-form","mandi",r=>m.add({...r,revision:Number(r.revision),price:Number(r.price)})?"Observation saved.":"Already recorded. No duplicate added.");
+form("order-form","payments",r=>{p.order(r.id,r.amount);return "Order added.";});
+form("movement-form","payments",r=>{p.movement(r.move,r.order,r.kind,r.amount);return "Movement recorded.";});
+click("mig-demo","migration",db.demo);
+click("mig-crash","migration",()=>{db.replay(true);return "No pending changes to crash on.";});
+click("mig-replay","migration",()=>db.replay()+" event(s) applied.");
+click("mig-cutover","migration",db.cutover);
+click("mig-rollback","migration",db.rollback);
+form("migration-form","migration",r=>{db.write(Number(r.id),Number(r.amount));return "Saved to Source. Replay the change to update Target.";});
+function route(){
+  const key=location.hash.slice(1), current=["mandi","payments","migration"].includes(key)?key:"mandi";
+  for(const id of ["mandi","payments","migration"]) $(id).hidden=id!==current;
+  for(const link of document.querySelectorAll("nav a")) {
+    if(link.hash==="#"+current) link.setAttribute("aria-current","page");
+    else link.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("hashchange",route);draw();route();
+</script>
+</body>
+</html>
