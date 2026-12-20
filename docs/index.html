@@ -11,7 +11,7 @@
 nav{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0}nav a{background:white;border:1px solid var(--edge);border-radius:8px;padding:8px 12px;text-decoration:none;font-weight:650}
 nav a[aria-current]{background:var(--blue);color:white;border-color:var(--blue)}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #db8315;outline-offset:2px}
 .eyebrow{font-weight:700;color:#315592;font-size:.9rem}h2{font-size:clamp(1.5rem,5vw,2.1rem);margin:.1em 0}
-.intro{margin-bottom:16px;color:#465978}.box{background:white;border:1px solid var(--edge);border-radius:14px;padding:16px;margin:12px 0}
+.guide{margin:5px 0 12px;padding-left:1.4em}.guide li{margin:.28em 0}details{margin-top:12px}summary{cursor:pointer;font-weight:650}details p{margin-top:8px}#buyer-stress-result,#buyer-baseline-result{margin-top:12px}.intro{margin-bottom:16px;color:#465978}.box{background:white;border:1px solid var(--edge);border-radius:14px;padding:16px;margin:12px 0}
 h3{font-size:1.1rem;margin-bottom:8px}.box p{margin-bottom:10px}.hint{color:#425674}footer{padding:12px 0 28px;color:#3e5274}
 .output{padding:8px 11px;border-radius:7px;background:#e4efff;min-height:40px}.output[data-error]{background:#ffece9;color:#821f13}
 form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:grid;gap:4px;flex:1 1 138px;font-weight:650;font-size:.95rem}
@@ -25,24 +25,50 @@ th,td{padding:8px;border-bottom:1px solid var(--edge);white-space:nowrap}th{back
 <body>
 <header><div class="wrap"><p class="brand">Pivotal Vectors</p><h1>Project Lab</h1><p>Three interactive data engineering demos. Enter sample data, try a failure, and see what changes.</p></div></header>
 <main>
-<nav aria-label="Choose a project"><a href="#mandi">Mandi prices</a><a href="#payments">Payment reconciliation</a><a href="#migration">Database migration</a></nav>
+<nav aria-label="Choose a project"><a href="#mandi">Mandi sourcing</a><a href="#payments">Payment reconciliation</a><a href="#migration">Database migration</a></nav>
 <noscript>Enable JavaScript to run the demos. No network or account is needed after the page is loaded.</noscript>
 <article id="mandi" aria-labelledby="mandi-title">
-<p class="eyebrow">Engineering Capstone</p><h2 id="mandi-title">Mandi Price Intelligence</h2>
-<p class="intro">Can an older upload overwrite a corrected price? Try both steps and watch the Pune row.</p>
-<div id="mandi-message" class="output" role="status">Start with Pune at ₹2,300 per quintal. Step 1 changes it to ₹2,450. Step 2 resends the old ₹2,300 price. Pune should stay at ₹2,450, with no duplicate rows.</div>
-<div class="box"><h3>Current prices</h3><div id="mandi-latest" class="table-scroll"></div>
-<div class="actions"><button type="button" id="mandi-correct">1. Correct Pune’s price</button><button type="button" class="secondary" id="mandi-replay">2. Resend original prices</button></div></div>
-<div class="box"><h3>Add a price observation</h3>
-<form id="mandi-form">
-<label>Market<input name="market" value="Pune" maxlength="40" required></label>
-<label>Commodity<input name="commodity" value="Onion" maxlength="40" required></label>
-<label>Variety<input name="variety" value="Red" maxlength="40" required></label>
-<label>Date<input name="day" type="date" value="2026-12-17" required></label>
-<label>Revision<input name="revision" type="number" min="1" max="1000000" value="2" required></label>
-<label>INR per quintal<input name="price" type="number" min="1" max="100000000" value="2450" required></label>
-<button>Save observation</button></form></div>
-<div class="box"><h3>Revision history</h3><div id="mandi-history" class="table-scroll"></div></div>
+<p class="eyebrow">Engineering Capstone · Procurement decision</p><h2 id="mandi-title">Mandi Sourcing Decision Lab</h2>
+<p class="intro">You’re buying red onions for a distributor. Pick one market that can fill the whole order under budget. A cheap quote is useless if it is stale, the wrong grade, or short on stock.</p>
+<div id="mandi-message" class="output" role="status">Start with the 500 kg example. All prices and markets in the example are illustrative, not live quotations.</div>
+<div class="box"><h3>1. Set the purchase requirement</h3>
+<p class="hint">Compare one crop (red onion), one grade and one quote date. The date is a fixed scenario date, not today’s market feed.</p>
+<form id="buyer-scenario">
+<label>Quantity (kg)<input name="qty" type="number" min="1" max="10000" value="500" required></label>
+<label>Quote date<input name="targetDay" type="date" value="2026-12-17" required></label>
+<label>Grade<select name="grade"><option>Grade A</option><option>Grade B</option></select></label>
+<label>Budget (₹)<input name="budget" type="number" min="0.01" max="99999999.99" step=".01" value="13000" required></label>
+<button>Recalculate</button><button type="button" id="buyer-reset" class="secondary">Reload example</button>
+</form></div>
+<div class="box"><h3>2. Screen and compare quotes</h3>
+<p id="buyer-decision"></p><p id="buyer-gap" class="hint"></p><div id="buyer-report" class="table-scroll"></div>
+<details><summary>How the totals are calculated</summary>
+<p>Produce cost = price per quintal × quantity in kg ÷ 100. Market fee is a percentage of produce cost. Delivered total = produce cost + market fee + one trip’s transport. The report rounds the produce cost and fee separately to the nearest paise.</p>
+<p>Eligibility is checked before ranking: exact grade and quote date, and enough stock for the full order. The budget is a separate decision limit. The estimate excludes unlisted loading, taxes, spoilage and split orders.</p>
+</details></div>
+<div class="box"><h3>3. Stress-test the recommendation</h3>
+<p class="hint">Simulate a higher transport quote for any eligible market. This does not change the underlying quotes.</p>
+<form id="buyer-stress"><label>Quote<select name="id" id="buyer-stress-id" required></select></label>
+<label>Extra transport (₹)<input name="extra" type="number" min="0" max="99999999.99" step=".01" value="150" required></label>
+<button>Compare stressed scenario</button></form><p id="buyer-stress-result"></p></div>
+<div class="box"><h3>4. Replay a late correction</h3>
+<p>Save the current decision as a baseline. Apply Kolhapur revision 2, then resend revision 1. A valid new quote can change the recommendation; resending an old quote must not reverse it.</p>
+<div class="actions"><button type="button" id="buyer-baseline">Save baseline decision</button><button type="button" id="buyer-correction" class="secondary">Apply Kolhapur revision 2</button><button type="button" id="buyer-replay" class="secondary">Resend revision 1</button></div>
+<p id="buyer-baseline-result" class="hint"></p><div id="buyer-log" class="table-scroll"></div></div>
+<div class="box"><h3>5. Bring your own quote data</h3>
+<p class="hint">Clear the sample quotes before entering your own. A quote ID identifies one market, grade and date. Reuse that ID with a higher revision to correct its terms; use a new ID for a different quote.</p>
+<div class="actions"><button type="button" id="buyer-clear" class="secondary">Clear all quotes</button></div>
+<form id="buyer-form">
+<label>Quote ID<input name="id" placeholder="PN-02" maxlength="20" required></label>
+<label>Market<input name="market" maxlength="40" required></label>
+<label>Quote date<input name="date" type="date" value="2026-12-17" required></label>
+<label>Grade<select name="grade"><option>Grade A</option><option>Grade B</option></select></label>
+<label>Revision<input name="revision" type="number" min="1" max="10000" value="1" required></label>
+<label>Price (₹ / quintal)<input name="price" type="number" min=".01" max="99999999.99" step=".01" required></label>
+<label>Transport (₹ / trip)<input name="travel" type="number" min="0" max="99999999.99" step=".01" value="0" required></label>
+<label>Fee (%)<input name="fee" type="number" min="0" max="100" step=".01" value="0" required></label>
+<label>Available stock (kg)<input name="stock" type="number" min="0" max="100000" required></label>
+<button>Save quote</button></form></div>
 </article>
 <article id="payments" aria-labelledby="payments-title" hidden>
 <p class="eyebrow">Job-Ready Portfolio</p><h2 id="payments-title">Payment Reconciliation</h2>
@@ -76,35 +102,105 @@ th,td{padding:8px;border-bottom:1px solid var(--edge);white-space:nowrap}th{back
 <footer>Synthetic data only · Changes stay in this tab and reset on reload · No sign-in or backend</footer>
 </main>
 <script>
-function mandi() {
-  const records = new Map();
-  const key = (r) => JSON.stringify([r.market, r.commodity, r.variety, r.day]);
-  function add(r) {
-    for (const x of [r.market,r.commodity,r.variety]) {
-      if (typeof x !== "string" || !x.trim() || x.length > 40) throw Error("Enter a market, commodity and variety (up to 40 characters each).");
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.day) || !Number.isFinite(Date.parse(r.day)) ||
-        new Date(r.day).toISOString().slice(0,10) !== r.day) throw Error("Enter a valid date.");
-    if (!Number.isSafeInteger(r.revision) || r.revision < 1 || r.revision > 1_000_000 ||
-        !Number.isSafeInteger(r.price) || r.price < 1 || r.price > 100_000_000) throw Error("Use a positive whole revision and price within the shown limits.");
-    const id = key(r), history = records.get(id) ?? new Map(), prior = history.get(r.revision);
-    if (prior && prior.price !== r.price) throw Error("This revision already has a different price.");
-    if (prior) return false;
-    history.set(r.revision, {...r});
-    records.set(id, history);
-    return true;
-  }
-  const seed = [
-    {market:"Pune",commodity:"Onion",variety:"Red",day:"2026-12-17",revision:1,price:2300},
-    {market:"Nashik",commodity:"Onion",variety:"Red",day:"2026-12-17",revision:1,price:2100},
+function buyer() {
+  const grades = ["Grade A","Grade B"];
+  const day = "2026-12-17";
+  const samples = [
+    ["PN-01","Pune",day,"Grade A",1,"2450","400","1",1200],
+    ["NS-01","Nashik",day,"Grade A",1,"2300","1500","1",900],
+    ["KL-01","Kolhapur",day,"Grade A",1,"2375","720","0.75",800],
+    ["LS-01","Lasalgaon",day,"Grade A",1,"2260","600","1",350],
+    ["SN-01","Sangamner","2026-12-16","Grade A",1,"2210","480","1",900],
+    ["ST-01","Satara",day,"Grade B",1,"2100","520","1",900]
   ];
-  const replay = () => seed.reduce((count,row) => count + Number(add(row)),0);
-  replay();
-  const sort = (a,b) => a.day.localeCompare(b.day) || a.market.localeCompare(b.market) ||
-    a.commodity.localeCompare(b.commodity) || a.variety.localeCompare(b.variety) || a.revision-b.revision;
-  const history = () => [...records.values()].flatMap((versions) => [...versions.values()]).sort(sort);
-  const latest = () => [...records.values()].map((versions)=>[...versions.values()].reduce((a,b)=>a.revision>b.revision?a:b)).sort(sort);
-  return {add,replay,correct:()=>add({...seed[0],revision:2,price:2450}),history,latest};
+  const byId = new Map(), log = [];
+  let scenario, baseline = null, stress = null;
+
+  function moneyInput(value) {
+    const v = String(value).trim();
+    return paise(v.startsWith(".") ? "0"+v : v);
+  }
+  function whole(value,min,max,label) {
+    const n = Number(value);
+    if (String(value).trim()==="" || !Number.isSafeInteger(n) || n<min || n>max) throw Error(label+" must be a whole number from "+min+" to "+max+".");
+    return n;
+  }
+  function validDay(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) ||
+        new Date(value).toISOString().slice(0,10)!==value) throw Error("Enter a valid quote date.");
+    return value;
+  }
+  const gradeOf = (value) => {
+    if (!grades.includes(value)) throw Error("Choose Grade A or Grade B.");
+    return value;
+  };
+  function setScenario({qty,targetDay,grade,budget}) {
+    const next = {qty:whole(qty,1,10000,"Quantity"),day:validDay(targetDay),grade:gradeOf(grade),budget:moneyInput(budget)};
+    if (!next.budget) throw Error("Enter a budget above zero.");
+    scenario = next;
+  }
+  function add(id,market,quoteDay,grade,revision,price,transport,fee,stock) {
+    id=id.trim().toUpperCase(); market=market.trim();
+    if (!/^[A-Z0-9-]{1,20}$/.test(id)||!market||market.length>40) throw Error("Use a quote ID of up to 20 letters, numbers or hyphens, and a market name of up to 40 characters.");
+    const row={id,market,day:validDay(quoteDay),grade:gradeOf(grade),
+      revision:whole(revision,1,10000,"Revision"),rate:moneyInput(price),travel:moneyInput(transport),
+      bps:moneyInput(fee),stock:whole(stock,0,100000,"Available stock")};
+    if(row.rate===0||row.bps>10000) throw Error("Quote price must be above zero and the fee cannot exceed 100%.");
+    const versions = byId.get(id) ?? new Map();
+    const highest = versions.size ? Math.max(...versions.keys()) : 0;
+    const prior = versions.get(row.revision);
+    if (prior) {
+      if (JSON.stringify(prior)!==JSON.stringify(row)) throw Error("This quote ID and revision already contain different values. Use a new revision.");
+      log.push({id,revision:row.revision,market,outcome:"Exact duplicate; ignored"});
+      return "Exact duplicate ignored. No price changed.";
+    }
+    if (!byId.has(id)&&byId.size>=100) throw Error("This demo supports up to 100 quote IDs.");
+    if (versions.size>=100) throw Error("This demo supports up to 100 revisions per quote.");
+    if (versions.size) {
+      const previous=versions.values().next().value;
+      if (previous.market!==market || previous.day!==row.day || previous.grade!==row.grade) throw Error("Market, date and grade must match the existing quote ID. Use a new ID for a different quote.");
+    }
+    versions.set(row.revision,row); byId.set(id,versions);
+    const outcome = row.revision < highest ? "Old revision retained; current unchanged" : highest ? "New revision adopted" : "New quote";
+    log.push({id,revision:row.revision,market,outcome});
+    return outcome+".";
+  }
+  function current() {return [...byId.values()].map(v=>v.get(Math.max(...v.keys())));}
+  function reset() {
+    byId.clear(); log.length=0; baseline=null; stress=null;
+    setScenario({qty:500,targetDay:day,grade:"Grade A",budget:"13000"});
+    for(const row of samples) add(...row);
+  }
+  function assess(withStress=false) {
+    return current().map(r=>{
+      const issues=[];
+      if(r.day!==scenario.day) issues.push("Wrong quote date");
+      if(r.grade!==scenario.grade) issues.push("Different grade");
+      if(r.stock<scenario.qty) issues.push("Insufficient stock");
+      const goods=Number((BigInt(r.rate)*BigInt(scenario.qty)+50n)/100n);
+      const fees=Number((BigInt(goods)*BigInt(r.bps)+5000n)/10000n);
+      const travel=r.travel+(withStress&&stress?.id===r.id ? stress.extra : 0);
+      const cost=goods+fees+travel;
+      return {...r,issues,goods,fees,travel,cost,effective:Math.round(cost/scenario.qty)};
+    }).sort((a,b)=>Number(a.issues.length>0)-Number(b.issues.length>0)||a.cost-b.cost||a.id.localeCompare(b.id));
+  }
+  const eligible=(useStress=false)=>assess(useStress).filter(x=>!x.issues.length);
+  function saveBaseline(){
+    const w=eligible()[0];
+    if (!w) throw Error("There’s no eligible quote to save.");
+    baseline={...scenario,market:w.market,id:w.id,revision:w.revision,cost:w.cost};
+    return "Baseline saved. Now apply the revised quote to compare against this decision.";
+  }
+  function reviseSample(){return add("KL-01","Kolhapur",day,"Grade A",2,"2550","720","0.75",800);}
+  function replaySample(){return add(...samples[2]);}
+  function setStress(id, extra){
+    if(!eligible().some(x=>x.id===id)) throw Error("Choose an eligible quote to stress-test.");
+    stress={id,extra:moneyInput(extra)};
+  }
+  function clear() {byId.clear(); log.length=0; baseline=null; stress=null;}
+  reset();
+  return {setScenario,add,reset,clear,assess,eligible,saveBaseline,reviseSample,replaySample,setStress,
+    scenario:()=>({...scenario}),baseline:()=>baseline&&{...baseline},history:()=>log.slice(-20),stress:()=>stress&&{...stress}};
 }
 
 function paise(text) {
@@ -177,7 +273,7 @@ function migration() {
 }
 
 const $=(id)=>document.getElementById(id);
-const m=mandi(), p=payments(), db=migration();
+const m=buyer(), p=payments(), db=migration();
 const money=(n)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(n/100);
 function table(id,headers,rows) {
   const element=document.createElement("table");
@@ -204,10 +300,33 @@ function form(id,panel,fn) {
 }
 function click(id,panel,fn){$(id).addEventListener("click",()=>notice(panel,fn));}
 function draw() {
-  const priceFields=["Market","Commodity","Variety","Date","Revision","INR / quintal"];
-  const prices=(items)=>items.map(r=>[r.market,r.commodity,r.variety,r.day,r.revision,r.price]);
-  table("mandi-latest",priceFields,prices(m.latest()));
-  table("mandi-history",priceFields,prices(m.history()));
+  const rows = m.assess(), sc = m.scenario(), [first,second] = m.eligible(), baseline=m.baseline(), shock=m.stress();
+  $("buyer-decision").textContent = !first ? "No quote meets the grade, date and stock requirements." :
+    first.cost>sc.budget ? "No qualifying quote is within budget. Lowest: "+first.market+" · "+money(first.cost)+" ("+money(first.cost-sc.budget)+" over budget)." :
+    "Recommend "+first.market+" at "+money(first.cost)+" delivered ("+money(first.effective)+"/kg), leaving "+money(sc.budget-first.cost)+" of budget.";
+  $("buyer-gap").textContent = second ?
+    second.cost===first.cost ? "The two lowest quotes tie on cost. Choose using a non-price factor or request a firmer quote." :
+    "The lead over "+second.market+" is "+money(second.cost-first.cost)+". That much extra transport makes the quotes tie; any more changes the cost ranking." :
+    "Add a second eligible quote to calculate the break-even transport increase.";
+  table("buyer-report",["Market / quote","Date / grade","Stock","Quote / quintal","Produce","Market fee","Transport","Delivered","Screening"],rows.map(r=>[
+    r.market+" · "+r.id+" v"+r.revision,r.day+" / "+r.grade,r.stock+" kg",money(r.rate),money(r.goods),
+    money(r.fees)+" ("+r.bps/100+"%)",money(r.travel),money(r.cost),r.issues.join("; ") || (r.cost>sc.budget?"Eligible · over budget":"Eligible")]));
+  const selector=$("buyer-stress-id"),previous=selector.value;
+  selector.replaceChildren(...m.eligible().map(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=r.market+" · "+r.id;return o;}));
+  if(m.eligible().some(r=>r.id===previous))selector.value=previous;
+  const stressed=m.eligible(true)[0];
+  const shockedQuote=shock&&rows.find(r=>r.id===shock.id&&!r.issues.length);
+  $("buyer-stress-result").textContent = shock&&stressed&&shockedQuote ?
+    "With "+money(shock.extra)+" extra transport on "+shockedQuote.market+", lowest is "+stressed.market+" at "+money(stressed.cost)+
+      (stressed.cost>sc.budget?" (over budget).":" (within budget).") :
+    "No transport stress applied for the current eligible quotes.";
+  const comparable=baseline&&baseline.qty===sc.qty&&baseline.day===sc.day&&baseline.grade===sc.grade&&baseline.budget===sc.budget;
+  $("buyer-baseline-result").textContent = baseline ?
+    "Saved baseline: "+baseline.market+" · "+money(baseline.cost)+" under the saved assumptions."+
+    (!comparable?" The requirements changed; save a new baseline before comparing.":first?
+      " Current lowest: "+first.market+" · "+money(first.cost)+". "+(first.id!==baseline.id?"The lowest-cost option changed.":"The lowest-cost option did not change."):" No quote now passes the checks.") :
+    "No baseline saved. Capture it before applying the correction.";
+  table("buyer-log",["Quote ID","Market","Revision","Validation outcome"],m.history().map(r=>[r.id,r.market,r.revision,r.outcome]));
   const report=p.report(), exceptions=report.filter(x=>x.status!=="Match").length;
   $("payment-total").textContent="Net variance: "+money(report.reduce((sum,r)=>sum+r.delta,0))+" · "+exceptions+" exception(s)";
   table("payment-report",["Order","Due","Net collected","Difference","Status"],
@@ -217,9 +336,14 @@ function draw() {
   table("source-table",["Order","Amount"],d.source);
   table("target-table",["Order","Amount"],d.target);
 }
-click("mandi-correct","mandi",()=>m.correct()?"Sample correction recorded. Newer revisions, if any, stay current.":"Sample correction already exists.");
-click("mandi-replay","mandi",()=>{ m.replay(); return "Original prices resent. No duplicate rows were added, and no newer price was overwritten."; });
-form("mandi-form","mandi",r=>m.add({...r,revision:Number(r.revision),price:Number(r.price)})?"Observation saved.":"Already recorded. No duplicate added.");
+form("buyer-scenario","mandi",r=>{m.setScenario(r);return "Requirements updated. Ineligible quotes are flagged below.";});
+click("buyer-reset","mandi",()=>{m.reset();$("buyer-scenario").reset();$("buyer-form").reset();$("buyer-stress").reset();return "Original sample loaded.";});
+form("buyer-stress","mandi",r=>{m.setStress(r.id,r.extra);return "Transport stress test updated without changing the quotes.";});
+click("buyer-baseline","mandi",m.saveBaseline);
+click("buyer-correction","mandi",m.reviseSample);
+click("buyer-replay","mandi",m.replaySample);
+click("buyer-clear","mandi",()=>{m.clear();return "Quotes cleared. Enter comparable quotes below.";});
+form("buyer-form","mandi",r=>m.add(r.id,r.market,r.date,r.grade,r.revision,r.price,r.travel,r.fee,r.stock));
 form("order-form","payments",r=>{p.order(r.id,r.amount);return "Order added.";});
 form("movement-form","payments",r=>{p.movement(r.move,r.order,r.kind,r.amount);return "Movement recorded.";});
 click("mig-demo","migration",db.demo);
